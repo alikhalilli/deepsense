@@ -1,0 +1,93 @@
+%!TEX program = pdflatex
+% Standalone TikZ figure: Results Comparison Bar Chart
+% DeepSense Test Set Performance
+
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% Colors
+\definecolor{origcolor}{RGB}{59,130,246}
+\definecolor{sortcolor}{RGB}{34,197,94}
+\definecolor{gridcolor}{RGB}{229,231,235}
+
+\begin{document}
+
+\begin{tikzpicture}
+\begin{axis}[
+    width=14cm,
+    height=9cm,
+    ybar=8pt,
+    bar width=18pt,
+    xlabel={Metric},
+    ylabel={Value},
+    ymin=0, ymax=1,
+    xtick=data,
+    symbolic x coords={RMSE, MAE, MSE, Pearson, Spearman, R²},
+    xticklabel style={font=\normalsize},
+    yticklabel style={font=\small},
+    label style={font=\normalsize},
+    title style={font=\large\bfseries},
+    title={Test Set Performance Comparison},
+    legend pos=north west,
+    legend style={
+        font=\small,
+        cells={anchor=west},
+        draw=gray!50,
+        fill=white
+    },
+    enlarge x limits=0.12,
+    ymajorgrids=true,
+    grid style={dashed, gridcolor},
+    nodes near coords,
+    nodes near coords style={
+        font=\tiny,
+        /pgf/number format/.cd,
+        fixed,
+        fixed zerofill,
+        precision=3
+    },
+    every node near coord/.append style={rotate=90, anchor=west, xshift=2pt},
+]
+
+% Original Dataset
+\addplot[
+    fill=origcolor!70,
+    draw=origcolor,
+] coordinates {
+    (RMSE, 0.6171)
+    (MAE, 0.4611)
+    (MSE, 0.3808)
+    (Pearson, 0.8313)
+    (Spearman, 0.8061)
+    (R², 0.6910)
+};
+
+% Pathway-Sorted Dataset
+\addplot[
+    fill=sortcolor!70,
+    draw=sortcolor,
+] coordinates {
+    (RMSE, 0.6170)
+    (MAE, 0.4608)
+    (MSE, 0.3807)
+    (Pearson, 0.8314)
+    (Spearman, 0.8062)
+    (R², 0.6911)
+};
+
+\legend{Original, Pathway-Sorted}
+
+\end{axis}
+
+% Metric direction indicators
+\node[font=\scriptsize, anchor=west] at (1.2, -0.5) {$\downarrow$ Lower is better};
+\node[font=\scriptsize, anchor=west] at (8, -0.5) {$\uparrow$ Higher is better};
+
+% Separator line
+\draw[thick, gray, dashed] (5.8, 0) -- (5.8, 8);
+
+\end{tikzpicture}
+
+\end{document}

@@ -1,0 +1,202 @@
+%!TEX program = pdflatex
+% Standalone TikZ figure: Complete DeepSense Architecture
+% Publication-quality figure for ICML paper
+
+\documentclass[tikz,border=15pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,backgrounds,decorations.pathreplacing,matrix,shadows,patterns}
+
+% Custom colors (professional palette)
+\definecolor{drugblue}{RGB}{59,130,246}
+\definecolor{cellgreen}{RGB}{34,197,94}
+\definecolor{fusionorange}{RGB}{249,115,22}
+\definecolor{outputred}{RGB}{239,68,68}
+\definecolor{graylight}{RGB}{243,244,246}
+\definecolor{grayborder}{RGB}{209,213,219}
+
+\begin{document}
+\begin{tikzpicture}[
+    scale=0.75,
+    transform shape,
+    % Node styles
+    inputnode/.style={
+        rectangle, draw=grayborder, fill=graylight,
+        rounded corners=4pt, minimum width=2.2cm, minimum height=1cm,
+        align=center, font=\small\bfseries
+    },
+    drugnode/.style={
+        rectangle, draw=drugblue!70, fill=drugblue!10,
+        rounded corners=4pt, minimum width=2.2cm, minimum height=0.9cm,
+        align=center, font=\small,
+        drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.2}
+    },
+    cellnode/.style={
+        rectangle, draw=cellgreen!70, fill=cellgreen!10,
+        rounded corners=4pt, minimum width=2.2cm, minimum height=0.9cm,
+        align=center, font=\small,
+        drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.2}
+    },
+    fusionnode/.style={
+        rectangle, draw=fusionorange!70, fill=fusionorange!10,
+        rounded corners=4pt, minimum width=2.2cm, minimum height=0.9cm,
+        align=center, font=\small,
+        drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.2}
+    },
+    outputnode/.style={
+        rectangle, draw=outputred!70, fill=outputred!10,
+        rounded corners=4pt, minimum width=2cm, minimum height=0.9cm,
+        align=center, font=\small\bfseries,
+        drop shadow={shadow xshift=1pt, shadow yshift=-1pt, opacity=0.2}
+    },
+    embednode/.style={
+        circle, draw=grayborder, fill=white,
+        minimum size=1.2cm, font=\scriptsize\bfseries
+    },
+    arrow/.style={->, thick, >=stealth, color=gray!70},
+    bigarrow/.style={->, very thick, >=stealth},
+    label/.style={font=\tiny, color=gray!80},
+    dimlabel/.style={font=\tiny, color=gray!60}
+]
+
+% ============================================
+% DRUG BRANCH (Top)
+% ============================================
+\node[font=\large\bfseries, drugblue] at (0, 7) {Drug Encoder $\phi_d$};
+
+% Drug Input
+\node[inputnode] (smiles) at (-6, 5) {SMILES\\String};
+\node[dimlabel] at (-6, 4.2) {e.g., ``CC(=O)Oc1...''};
+
+% Molecular Graph
+\node[drugnode] (graph) at (-2.5, 5) {Molecular\\Graph $(V, E)$};
+\node[dimlabel] at (-2.5, 4.2) {atoms + bonds};
+
+% Featurization
+\node[drugnode, minimum width=2.8cm] (atomfeat) at (2, 5.8) {Atom Features\\$\mathbf{x}_v \in \mathbb{R}^{29}$};
+\node[drugnode, minimum width=2.8cm] (bondfeat) at (2, 4.2) {Bond Features\\$\mathbf{e}_{uv} \in \mathbb{R}^{7}$};
+
+% Edge Network
+\node[drugnode, minimum width=2.5cm] (edgenet) at (6, 5) {Edge Network\\MLP};
+\node[dimlabel] at (6, 4.2) {$7 \to 841$};
+
+% MPNN
+\node[drugnode, minimum width=2.8cm] (mpnn) at (10, 5) {Message\\Passing};
+\node[dimlabel] at (10, 4.2) {4 steps + GRU};
+
+% Transformer
+\node[drugnode, minimum width=2.8cm] (transformer) at (14, 5) {Transformer\\Encoder};
+\node[dimlabel] at (14, 4.2) {8 heads};
+
+% Drug Embedding
+\node[embednode, draw=drugblue, fill=drugblue!5] (drugemb) at (17.5, 5) {$\mathbf{d}$\\$\mathbb{R}^{64}$};
+
+% Drug arrows
+\draw[arrow] (smiles) -- node[above, label] {RDKit} (graph);
+\draw[arrow] (graph) -- (atomfeat.west);
+\draw[arrow] (graph) -- (bondfeat.west);
+\draw[arrow] (atomfeat.east) -- ++(0.5,0) |- (mpnn.160);
+\draw[arrow] (bondfeat.east) -- (edgenet.west);
+\draw[arrow] (edgenet) -- node[above, label] {$\mathbf{W}_{uv}$} (mpnn);
+\draw[arrow] (mpnn) -- node[above, label] {$\mathbf{H}^{(T)}$} (transformer);
+\draw[arrow] (transformer) -- node[above, label] {pool} (drugemb);
+
+% ============================================
+% CELL BRANCH (Bottom)
+% ============================================
+\node[font=\large\bfseries, cellgreen] at (0, 1) {Cell Encoder $\phi_c$};
+
+% Cell Input
+\node[inputnode] (omics) at (-6, -1) {Multi-Omics\\Profile};
+\node[dimlabel] at (-6, -1.8) {4 modalities};
+
+% Feature Tensor
+\node[cellnode, minimum width=3cm] (tensor) at (-1.5, -1) {Feature Tensor\\$\mathbf{C} \in \mathbb{R}^{16501 \times 4}$};
+
+% Omics labels
+\begin{scope}[shift={(-1.5, -2.5)}]
+    \node[font=\tiny, fill=outputred!20, rounded corners=2pt, inner sep=2pt] at (-1.2, 0) {Expr};
+    \node[font=\tiny, fill=drugblue!20, rounded corners=2pt, inner sep=2pt] at (-0.4, 0) {Mut};
+    \node[font=\tiny, fill=cellgreen!20, rounded corners=2pt, inner sep=2pt] at (0.4, 0) {Meth};
+    \node[font=\tiny, fill=fusionorange!20, rounded corners=2pt, inner sep=2pt] at (1.2, 0) {CNV};
+\end{scope}
+
+% Conv layers
+\node[cellnode, minimum width=2.5cm] (conv1) at (4, -1) {Conv2D\\32 filters};
+\node[dimlabel] at (4, -1.8) {$4 \times 1$ kernel};
+
+\node[cellnode, minimum width=2.5cm] (conv2) at (8.5, -1) {Conv2D\\64 filters};
+\node[dimlabel] at (8.5, -1.8) {+ BatchNorm};
+
+% Pooling
+\node[cellnode, minimum width=2.5cm] (pool) at (13, -1) {Global Avg\\Pool};
+
+% Cell Embedding
+\node[embednode, draw=cellgreen, fill=cellgreen!5] (cellemb) at (17.5, -1) {$\mathbf{c}$\\$\mathbb{R}^{64}$};
+
+% Cell arrows
+\draw[arrow] (omics) -- (tensor);
+\draw[arrow] (tensor) -- node[above, label] {reshape} (conv1);
+\draw[arrow] (conv1) -- node[above, label] {ReLU} (conv2);
+\draw[arrow] (conv2) -- node[above, label] {ReLU} (pool);
+\draw[arrow] (pool) -- (cellemb);
+
+% ============================================
+% FUSION AND OUTPUT
+% ============================================
+
+% Concatenation
+\node[fusionnode, minimum width=2.5cm] (concat) at (20, 2) {Concatenate};
+\node[dimlabel] at (20, 1.2) {$\mathbf{z} = [\mathbf{d} \oplus \mathbf{c}]$};
+
+% MLP Head
+\node[fusionnode, minimum width=2.5cm] (mlp1) at (23.5, 2) {Dense(512)\\+ Dropout};
+
+\node[fusionnode, minimum width=2.5cm] (mlp2) at (27, 2) {Dense(128)};
+
+% Output
+\node[outputnode, minimum width=2.2cm] (output) at (30, 2) {pIC$_{50}$\\$\hat{y} \in \mathbb{R}$};
+
+% Fusion arrows
+\draw[bigarrow, drugblue] (drugemb) -| (concat);
+\draw[bigarrow, cellgreen] (cellemb) -| (concat);
+\draw[arrow] (concat) -- node[above, label] {$\mathbb{R}^{128}$} (mlp1);
+\draw[arrow] (mlp1) -- node[above, label] {ReLU} (mlp2);
+\draw[arrow] (mlp2) -- node[above, label] {Linear} (output);
+
+% ============================================
+% BACKGROUND REGIONS
+% ============================================
+\begin{scope}[on background layer]
+    % Drug branch background
+    \node[draw=drugblue!30, dashed, rounded corners=8pt, fill=drugblue!3,
+          fit=(smiles)(atomfeat)(bondfeat)(transformer)(drugemb),
+          inner xsep=0.5cm, inner ysep=0.4cm] {};
+
+    % Cell branch background
+    \node[draw=cellgreen!30, dashed, rounded corners=8pt, fill=cellgreen!3,
+          fit=(omics)(tensor)(conv1)(conv2)(pool)(cellemb),
+          inner xsep=0.5cm, inner ysep=0.8cm] {};
+
+    % Fusion background
+    \node[draw=fusionorange!30, dashed, rounded corners=8pt, fill=fusionorange!3,
+          fit=(concat)(mlp1)(mlp2)(output),
+          inner xsep=0.3cm, inner ysep=0.4cm,
+          label={[fusionorange, font=\small\bfseries]above:Prediction Head}] {};
+\end{scope}
+
+% ============================================
+% LEGEND
+% ============================================
+\begin{scope}[shift={(12, -4)}]
+    \node[font=\small\bfseries] at (0, 0) {Architecture Summary:};
+    \node[font=\tiny, align=left] at (0, -0.8) {
+        Drug Branch: SMILES $\to$ Graph $\to$ MPNN (4 steps) $\to$ Transformer (8 heads) $\to$ 64-dim\\
+        Cell Branch: Multi-omics (16,501 genes $\times$ 4) $\to$ CNN (32$\to$64 filters) $\to$ 64-dim\\
+        Fusion: Concatenate (128-dim) $\to$ MLP (512$\to$128$\to$1) $\to$ pIC$_{50}$
+    };
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

@@ -1,0 +1,115 @@
+%!TEX program = pdflatex
+% Standalone TikZ figure: MPNN Architecture Detail
+% DeepSense Drug Encoder Architecture
+
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,backgrounds,decorations.pathreplacing,matrix,shadows,chains}
+
+% Custom colors
+\definecolor{atomcolor}{RGB}{66,133,244}
+\definecolor{bondcolor}{RGB}{234,67,53}
+\definecolor{grucolor}{RGB}{52,168,83}
+\definecolor{attncolor}{RGB}{251,188,5}
+\definecolor{bglight}{RGB}{248,249,250}
+
+\begin{document}
+\begin{tikzpicture}[
+    scale=0.9,
+    transform shape,
+    node distance=1cm,
+    box/.style={rectangle, draw, rounded corners=3pt, minimum width=1.8cm, minimum height=0.7cm, align=center, font=\small},
+    atombox/.style={box, fill=atomcolor!15, draw=atomcolor!70},
+    bondbox/.style={box, fill=bondcolor!15, draw=bondcolor!70},
+    grubox/.style={box, fill=grucolor!15, draw=grucolor!70},
+    attnbox/.style={box, fill=attncolor!15, draw=attncolor!70},
+    smallbox/.style={rectangle, draw, rounded corners=2pt, minimum width=1.2cm, minimum height=0.5cm, align=center, font=\scriptsize},
+    arrow/.style={->, thick, >=stealth},
+    dasharrow/.style={->, thick, >=stealth, dashed},
+    label/.style={font=\scriptsize, align=center},
+    dim/.style={font=\tiny, color=gray}
+]
+
+% Title
+\node[font=\large\bfseries] at (7, 5.5) {Drug Encoder Architecture};
+
+% Input Section
+\node[atombox, minimum width=2.5cm] (atoms) at (0, 3.5) {Atom Features\\$\mathbf{x}_v$};
+\node[bondbox, minimum width=2.5cm] (bonds) at (0, 1.5) {Bond Features\\$\mathbf{e}_{uv}$};
+\node[dim] at (0, 2.9) {$\mathbb{R}^{n \times 29}$};
+\node[dim] at (0, 0.9) {$\mathbb{R}^{m \times 7}$};
+
+% Edge Network
+\node[bondbox, minimum width=3cm] (edgenet) at (4, 1.5) {Edge Network\\$\text{MLP}(7 \to 841)$};
+\node[smallbox, fill=bondcolor!10] (reshape) at (4, 0.3) {Reshape to\\$29 \times 29$};
+\draw[arrow] (bonds) -- (edgenet);
+\draw[arrow] (edgenet) -- (reshape);
+
+% Message Passing Block
+\node[atombox, minimum width=3.5cm, minimum height=2cm] (mpblock) at (8, 2.5) {};
+\node[font=\small\bfseries, atomcolor] at (8, 3.3) {Message Passing};
+
+% Inside MP block
+\node[smallbox, fill=atomcolor!10] (msg) at (7.2, 2.5) {$\mathbf{m}_v = \sum_{u} \mathbf{W}_{uv} \mathbf{h}_u$};
+\node[grubox, minimum width=1.5cm] (gru) at (9, 2.5) {GRU};
+
+% Connections to MP
+\draw[arrow] (atoms.east) -- ++(0.5,0) |- (mpblock.west);
+\draw[arrow] (reshape.east) -- ++(0.5,0) |- (mpblock.south west);
+\draw[arrow] (msg) -- (gru);
+
+% Loop indicator
+\draw[dasharrow, grucolor] (gru.north) -- ++(0, 0.5) -| node[above, pos=0.25, font=\tiny] {$T=4$ steps} (msg.north);
+
+% Transformer Section
+\node[attnbox, minimum width=2.5cm] (proj) at (12, 3.5) {Linear Proj.\\$29 \to 64$};
+\node[attnbox, minimum width=2.5cm] (attn) at (12, 2) {Multi-Head\\Attention};
+\node[attnbox, minimum width=2.5cm] (ffn) at (12, 0.5) {FFN + LN};
+
+\draw[arrow] (mpblock.east) -- (proj.west);
+\draw[arrow] (proj) -- (attn);
+\draw[arrow] (attn) -- (ffn);
+
+% Dimension labels
+\node[dim] at (12, 2.9) {$\mathbb{R}^{n \times 64}$};
+\node[dim] at (14.2, 2) {8 heads};
+
+% Pooling and Output
+\node[atombox, minimum width=2.5cm] (pool) at (15.5, 2) {Global Avg\\Pool};
+\node[atombox, minimum width=2cm] (output) at (15.5, 0.5) {$\mathbf{d} \in \mathbb{R}^{64}$};
+
+\draw[arrow] (ffn.east) -- ++(0.5, 0) |- (pool.west);
+\draw[arrow] (pool) -- (output);
+
+% Background boxes
+\begin{scope}[on background layer]
+    \node[draw=atomcolor!50, dashed, rounded corners=5pt, fill=bglight,
+          fit=(atoms)(bonds), inner sep=0.3cm,
+          label={[atomcolor, font=\scriptsize]above:Input}] {};
+
+    \node[draw=bondcolor!50, dashed, rounded corners=5pt, fill=bglight,
+          fit=(edgenet)(reshape), inner sep=0.3cm,
+          label={[bondcolor, font=\scriptsize]above:Edge Transform}] {};
+
+    \node[draw=grucolor!50, dashed, rounded corners=5pt, fill=bglight,
+          fit=(mpblock), inner sep=0.2cm,
+          label={[grucolor, font=\scriptsize]above:MPNN Layer}] {};
+
+    \node[draw=attncolor!50, dashed, rounded corners=5pt, fill=bglight,
+          fit=(proj)(attn)(ffn), inner sep=0.3cm,
+          label={[attncolor, font=\scriptsize]above:Transformer}] {};
+\end{scope}
+
+% Mathematical annotations
+\node[font=\scriptsize, align=left] at (4, -1) {
+    Edge Network: $\mathbf{W}_{uv} = \text{reshape}(\text{MLP}(\mathbf{e}_{uv}), [29, 29])$
+};
+
+\node[font=\scriptsize, align=left] at (10, -1) {
+    GRU Update: $\mathbf{h}_v^{(t)} = \text{GRU}(\mathbf{h}_v^{(t-1)}, \mathbf{m}_v^{(t)})$
+};
+
+\end{tikzpicture}
+\end{document}

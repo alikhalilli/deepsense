@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+title: "DeepSense: A Hybrid Graph Neural Network Framework for Cancer Drug Response Prediction"
+message: "If you use this software, please cite it as below."
+type: software
+authors:
+  - family-names: "Khalilli"
+    given-names: "Ali"
+    email: "research@khalilli.ai"
+    orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/alikhalilli/deepsense"
+url: "https://github.com/alikhalilli/deepsense"
+abstract: >-
+  DeepSense is a hybrid deep learning framework for cancer drug response
+  prediction that integrates Message Passing Neural Networks (MPNNs) with
+  Transformer attention for drug molecular encoding, and Convolutional
+  Neural Networks (CNNs) for multi-omics cell line representation.
+keywords:
+  - drug response prediction
+  - graph neural networks
+  - message passing neural networks
+  - cancer genomics
+  - deep learning
+  - precision medicine
+  - multi-omics
+  - transformer
+license: MIT
+version: "1.0.0"
+date-released: "2025-01-20"
+preferred-citation:
+  type: conference-paper
+  authors:
+    - family-names: "Khalilli"
+      given-names: "Ali"
+  title: "DeepSense: A Hybrid Graph Neural Network Framework for Cancer Drug Response Prediction"
+  collection-title: "International Conference on Machine Learning (ICML)"
+  year: 2025

@@ -1,0 +1,169 @@
+%!TEX program = pdflatex
+% Standalone TikZ figure: Data Pipeline and KEGG Pathway Sorting
+% DeepSense Data Processing
+
+\documentclass[tikz,border=15pt]{standalone}
+\usepackage{tikz}
+\usepackage{amsmath}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,backgrounds,decorations.pathreplacing,matrix,patterns}
+
+% Colors
+\definecolor{datacolor}{RGB}{139,92,246}
+\definecolor{pathwaycolor}{RGB}{34,197,94}
+\definecolor{processcolor}{RGB}{59,130,246}
+\definecolor{outputcolor}{RGB}{249,115,22}
+\definecolor{graylight}{RGB}{248,250,252}
+
+\begin{document}
+\begin{tikzpicture}[
+    scale=0.8,
+    transform shape,
+    box/.style={
+        rectangle, draw, rounded corners=4pt,
+        minimum width=2.5cm, minimum height=1cm,
+        align=center, font=\small
+    },
+    databox/.style={box, fill=datacolor!15, draw=datacolor!60},
+    pathbox/.style={box, fill=pathwaycolor!15, draw=pathwaycolor!60},
+    procbox/.style={box, fill=processcolor!15, draw=processcolor!60},
+    outbox/.style={box, fill=outputcolor!15, draw=outputcolor!60},
+    arrow/.style={->, thick, >=stealth, color=gray!70},
+    bigarrow/.style={->, very thick, >=stealth},
+    brace/.style={decorate, decoration={brace, amplitude=8pt}},
+    label/.style={font=\scriptsize, color=gray!80}
+]
+
+% Title
+\node[font=\Large\bfseries] at (8, 8) {Data Processing Pipeline};
+
+% ============================================
+% RAW DATA SOURCES
+% ============================================
+\node[font=\normalsize\bfseries, datacolor] at (-2, 6) {Raw Data};
+
+\node[databox] (gdsc) at (-2, 4.5) {GDSC\\Database};
+\node[databox] (drugs) at (-2, 2.5) {Drug\\SMILES};
+\node[databox] (omics) at (-2, 0.5) {Multi-Omics\\Profiles};
+
+% Data statistics
+\node[label, align=left] at (0.8, 4.5) {338,993 pairs\\406 drugs\\985 cell lines};
+\node[label] at (0.5, 2.5) {Molecular structures};
+\node[label, align=left] at (0.8, 0.5) {16,501 genes\\4 modalities};
+
+% ============================================
+% PROCESSING STEPS
+% ============================================
+\node[font=\normalsize\bfseries, processcolor] at (5.5, 6) {Processing};
+
+% Drug processing
+\node[procbox] (drugproc) at (5.5, 4.5) {RDKit\\Featurization};
+
+% Gene ordering options
+\node[procbox, minimum width=3cm] (original) at (5.5, 1.5) {Original Order};
+\node[pathbox, minimum width=3cm] (kegg) at (5.5, -0.5) {KEGG Pathway\\Sorting};
+
+% Arrows from raw to processing
+\draw[arrow] (gdsc.east) -- ++(1,0) |- (drugproc.west);
+\draw[arrow] (drugs.east) -- (drugproc.west);
+\draw[arrow] (omics.east) -- ++(1,0) |- (original.west);
+\draw[arrow] (omics.east) -- ++(1,0) |- (kegg.west);
+
+% ============================================
+% KEGG PATHWAY DETAIL
+% ============================================
+\begin{scope}[shift={(5.5, -3.5)}]
+    % Pathway organization visualization
+    \node[font=\scriptsize\bfseries, pathwaycolor] at (0, 1) {Gene Reordering by Pathway};
+
+    % Original order
+    \foreach \i in {0,...,9} {
+        \pgfmathsetmacro{\col}{mod(\i*37, 100)}
+        \fill[datacolor!\col!white] (-2.5+\i*0.5, 0) rectangle (-2+\i*0.5, 0.4);
+    }
+    \draw (-2.5, 0) rectangle (2.5, 0.4);
+    \node[font=\tiny, left] at (-2.5, 0.2) {Random};
+
+    % Sorted order
+    \foreach \i in {0,...,2} {
+        \fill[pathwaycolor!30] (-2.5+\i*0.5, -0.8) rectangle (-2+\i*0.5, -0.4);
+    }
+    \foreach \i in {3,...,5} {
+        \fill[processcolor!30] (-2.5+\i*0.5, -0.8) rectangle (-2+\i*0.5, -0.4);
+    }
+    \foreach \i in {6,...,7} {
+        \fill[outputcolor!30] (-2.5+\i*0.5, -0.8) rectangle (-2+\i*0.5, -0.4);
+    }
+    \foreach \i in {8,...,9} {
+        \fill[datacolor!30] (-2.5+\i*0.5, -0.8) rectangle (-2+\i*0.5, -0.4);
+    }
+    \draw (-2.5, -0.8) rectangle (2.5, -0.4);
+    \node[font=\tiny, left] at (-2.5, -0.6) {Sorted};
+
+    % Pathway labels
+    \node[font=\tiny, pathwaycolor] at (-1.75, -1.2) {Path A};
+    \node[font=\tiny, processcolor] at (-0.25, -1.2) {Path B};
+    \node[font=\tiny, outputcolor] at (1, -1.2) {Path C};
+    \node[font=\tiny, datacolor] at (2, -1.2) {Other};
+
+    % Arrow
+    \draw[->, thick] (0, -0.1) -- (0, -0.3);
+\end{scope}
+
+% ============================================
+% OUTPUT TENSORS
+% ============================================
+\node[font=\normalsize\bfseries, outputcolor] at (12, 6) {Model Inputs};
+
+% Drug features output
+\node[outbox, minimum width=3.5cm] (drugout) at (12, 4.5) {Drug Graph\\$(\mathbf{x}, \mathbf{e}, \text{edge\_idx})$};
+
+% Cell features outputs
+\node[outbox, minimum width=3.5cm] (cellout1) at (12, 1.5) {Cell Features\\$\mathbf{C} \in \mathbb{R}^{16501 \times 4}$};
+\node[outbox, minimum width=3.5cm] (cellout2) at (12, -0.5) {Cell Features\\$\mathbf{C}_{\pi} \in \mathbb{R}^{16501 \times 4}$};
+
+% Arrows from processing to output
+\draw[arrow] (drugproc.east) -- (drugout.west);
+\draw[arrow] (original.east) -- (cellout1.west);
+\draw[arrow] (kegg.east) -- (cellout2.west);
+
+% Feature dimensions
+\node[label, align=right] at (15, 4.8) {$n$ atoms $\times$ 29 features\\$m$ bonds $\times$ 7 features};
+\node[label] at (15, 1.5) {Original order};
+\node[label] at (15, -0.5) {Pathway sorted};
+
+% ============================================
+% DATA SPLIT
+% ============================================
+\begin{scope}[shift={(12, -3.5)}]
+    \node[font=\scriptsize\bfseries] at (0, 1) {Dataset Splits};
+
+    % Split visualization
+    \fill[processcolor!50] (-2, 0) rectangle (0.92, 0.5);
+    \fill[outputcolor!50] (0.92, 0) rectangle (1.6, 0.5);
+    \fill[datacolor!50] (1.6, 0) rectangle (2, 0.5);
+    \draw (-2, 0) rectangle (2, 0.5);
+
+    % Labels
+    \node[font=\tiny, white] at (-0.54, 0.25) {Train: 72.9\%};
+    \node[font=\tiny] at (1.26, 0.25) {Val: 17.1\%};
+    \node[font=\tiny] at (1.8, 0.25) {10\%};
+
+    % Sample counts
+    \node[font=\tiny, align=center] at (-0.54, -0.3) {247,137};
+    \node[font=\tiny, align=center] at (1.26, -0.3) {57,906};
+    \node[font=\tiny, align=center] at (1.8, -0.3) {33,950};
+\end{scope}
+
+% ============================================
+% LEGEND
+% ============================================
+\begin{scope}[shift={(-2, -5)}]
+    \node[font=\small\bfseries] at (0, 0.5) {Multi-Omics Modalities:};
+    \node[font=\tiny, fill=outputcolor!20, rounded corners=2pt, inner sep=3pt] at (-1, -0.2) {Gene Expression};
+    \node[font=\tiny, fill=processcolor!20, rounded corners=2pt, inner sep=3pt] at (1, -0.2) {Mutations};
+    \node[font=\tiny, fill=pathwaycolor!20, rounded corners=2pt, inner sep=3pt] at (3, -0.2) {Methylation};
+    \node[font=\tiny, fill=datacolor!20, rounded corners=2pt, inner sep=3pt] at (5, -0.2) {Copy Number};
+\end{scope}
+
+\end{tikzpicture}
+\end{document}

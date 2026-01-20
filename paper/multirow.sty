@@ -1,0 +1,23 @@
+%% multirow.sty - Allows spanning multiple rows in tables
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{multirow}[2021/03/15 v2.8 Span multiple rows of a table]
+\newcommand{\multirow}[3][c]{%
+  \multirowsetup
+  \setbox0=\hbox{#3}%
+  \@tempdima=#2\ht\strutbox
+  \advance\@tempdima#2\dp\strutbox
+  \@tempdimb=\ht0 \advance\@tempdimb\dp0
+  \@tempcnta=#2\relax
+  \advance\@tempcnta\m@ne
+  \divide\@tempdima\tw@
+  \ifdim\@tempdimb>\z@
+    \advance\@tempdimb-\ht0
+    \advance\@tempdimb\@tempdima
+  \else
+    \@tempdimb=\@tempdima
+  \fi
+  \vbox to\z@{\vss\hbox{#3}\vskip\@tempdimb}%
+}
+\newcommand{\multirowsetup}{}
+\newcommand{\@multirowbracewidth}{2pt}
+\endinput

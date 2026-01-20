@@ -1,0 +1,19 @@
+{
+  "paired_ttest": {
+    "t_statistic": 1.662084129523823,
+    "p_value": 0.09650515314323187,
+    "significant_at_005": false,
+    "significant_at_001": false
+  },
+  "prediction_correlation": {
+    "pearson_r": 0.9990220822702591,
+    "p_value": 0.0
+  },
+  "error_comparison": {
+    "mean_abs_error_original": 0.46110689640045166,
+    "mean_abs_error_sorted": 0.4607527554035187,
+    "std_abs_error_original": 0.4101346433162689,
+    "std_abs_error_sorted": 0.4104340970516205,
+    "mean_error_difference": 0.0003541409969329834
+  }
+}

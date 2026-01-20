@@ -1,0 +1,11 @@
+{
+  "experiment_name": "model_sorted",
+  "data_path": "/ephemeral/deepsense/data/dataset_pathway_sorted.pkl",
+  "rmse": 0.6170487999916077,
+  "mae": 0.4607527554035187,
+  "mse": 0.38074925541877747,
+  "pearson": 0.8313652873039246,
+  "spearman": 0.8061526204022642,
+  "r2": 0.6910801529884338,
+  "test_samples": 33900
+}

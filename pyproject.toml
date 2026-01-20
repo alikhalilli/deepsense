@@ -1,0 +1,152 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepsense"
+version = "1.0.0"
+description = "A Hybrid Graph Neural Network Framework for Cancer Drug Response Prediction"
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Ali Khalilli", email = "research@khalilli.ai"}
+]
+maintainers = [
+    {name = "Ali Khalilli", email = "research@khalilli.ai"}
+]
+keywords = [
+    "drug-response-prediction",
+    "graph-neural-networks",
+    "message-passing-neural-networks",
+    "cancer-genomics",
+    "deep-learning",
+    "precision-medicine",
+    "multi-omics",
+    "transformer",
+    "pytorch",
+    "pytorch-geometric"
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Chemistry",
+    "Typing :: Typed"
+]
+
+dependencies = [
+    "torch>=2.2.0",
+    "torch-geometric>=2.4.0",
+    "pytorch-lightning>=2.1.0",
+    "torchmetrics>=1.2.0",
+    "rdkit>=2023.09",
+    "pandas>=2.0.0",
+    "numpy>=1.24.0",
+    "scikit-learn>=1.3.0",
+    "scipy>=1.11.0",
+    "pyyaml>=6.0",
+    "tqdm>=4.66.0"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "black>=23.0.0",
+    "isort>=5.12.0",
+    "flake8>=6.0.0",
+    "mypy>=1.0.0",
+    "pre-commit>=3.0.0"
+]
+docs = [
+    "sphinx>=6.0.0",
+    "sphinx-rtd-theme>=1.0.0",
+    "myst-parser>=1.0.0"
+]
+visualization = [
+    "tensorboard>=2.14.0",
+    "wandb>=0.16.0",
+    "matplotlib>=3.7.0",
+    "seaborn>=0.12.0"
+]
+all = [
+    "deepsense[dev,docs,visualization]"
+]
+
+[project.urls]
+Homepage = "https://github.com/alikhalilli/deepsense"
+Documentation = "https://github.com/alikhalilli/deepsense#readme"
+Repository = "https://github.com/alikhalilli/deepsense.git"
+Issues = "https://github.com/alikhalilli/deepsense/issues"
+Changelog = "https://github.com/alikhalilli/deepsense/releases"
+
+[project.scripts]
+deepsense-train = "scripts.train_research:main"
+deepsense-inference = "scripts.inference:main"
+
+[tool.setuptools]
+packages = ["deepsense", "deepsense.models", "deepsense.models.layers", "deepsense.training", "deepsense.utils"]
+package-dir = {"" = "."}
+
+[tool.setuptools.package-data]
+deepsense = ["py.typed"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310", "py311", "py312"]
+include = '\.pyi?$'
+exclude = '''
+/(
+    \.eggs
+  | \.git
+  | \.hg
+  | \.mypy_cache
+  | \.tox
+  | \.venv
+  | _build
+  | buck-out
+  | build
+  | dist
+  | experiments
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+known_first_party = ["deepsense"]
+skip = [".venv", "venv", "experiments"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+ignore_missing_imports = true
+exclude = ["experiments/", "tests/"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --cov=deepsense --cov-report=term-missing"
+
+[tool.coverage.run]
+source = ["deepsense"]
+omit = ["tests/*", "experiments/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:"
+]

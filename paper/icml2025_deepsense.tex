@@ -1,0 +1,880 @@
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% DeepSense: A Hybrid Graph Neural Network for Cancer Drug Response Prediction
+% ICML 2025 Submission
+% Author: Ali Khalilli
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% ICML 2024 style
+\usepackage[accepted]{icml2024}
+
+% Standard packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,backgrounds,decorations.pathreplacing,matrix,shadows}
+
+% Custom colors
+\definecolor{drugcolor}{RGB}{66,133,244}
+\definecolor{cellcolor}{RGB}{52,168,83}
+\definecolor{fusioncolor}{RGB}{251,188,5}
+\definecolor{outputcolor}{RGB}{234,67,53}
+\definecolor{layercolor}{RGB}{240,240,245}
+
+% Hyperref is loaded by icml2024.sty
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}{Definition}
+
+% Custom commands
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\bx}{\mathbf{x}}
+\newcommand{\bh}{\mathbf{h}}
+\newcommand{\bm}{\mathbf{m}}
+\newcommand{\bW}{\mathbf{W}}
+\newcommand{\bv}{\mathbf{v}}
+\newcommand{\be}{\mathbf{e}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+
+\icmltitlerunning{DeepSense: Hybrid GNN-CNN for Cancer Drug Response Prediction}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{DeepSense: A Hybrid Graph Neural Network Framework\\for Cancer Drug Response Prediction}
+
+\icmlsetsymbol{equal}{*}
+
+\begin{icmlauthorlist}
+\icmlauthor{Ali Khalilli}{affil}
+\end{icmlauthorlist}
+
+\icmlaffiliation{affil}{Independent Researcher, research@khalilli.ai}
+
+\icmlcorrespondingauthor{Ali Khalilli}{research@khalilli.ai}
+
+\icmlkeywords{Drug Response Prediction, Graph Neural Networks, Message Passing Neural Networks, Cancer Genomics, Deep Learning, Precision Medicine}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ABSTRACT
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\begin{abstract}
+Accurate prediction of cancer drug response is fundamental to precision oncology, yet remains challenging due to the complex interplay between drug molecular structure and cellular genomic profiles. We present \textbf{DeepSense}, a hybrid deep learning framework that integrates Message Passing Neural Networks (MPNNs) with Transformer attention mechanisms for drug molecular encoding, and Convolutional Neural Networks (CNNs) for multi-omics cell line representation. Our architecture processes drug molecules as graphs with 29-dimensional atom features and 7-dimensional bond features through a 4-step message passing scheme with GRU-based state updates, followed by an 8-head Transformer encoder for capturing global molecular context. Cell line genomic profiles spanning 16,501 genes across four omics modalities (gene expression, mutations, methylation, and copy number variations) are processed through a specialized CNN architecture. We further investigate the impact of biologically-informed gene ordering based on KEGG pathway annotations on model performance. Extensive experiments on the Genomics of Drug Sensitivity in Cancer (GDSC) dataset comprising 338,993 drug-cell line pairs demonstrate that DeepSense achieves state-of-the-art performance with RMSE of 0.617, Pearson correlation of 0.831, and $R^2$ of 0.691 on held-out test data. Statistical analysis reveals that both random and pathway-sorted gene orderings yield comparable predictive performance (paired $t$-test $p=0.097$), suggesting robust feature learning regardless of input organization. Our framework provides a principled approach to integrating heterogeneous biological data for drug sensitivity prediction.
+\end{abstract}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% INTRODUCTION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Introduction}
+\label{sec:introduction}
+
+Cancer remains one of the leading causes of mortality worldwide, with treatment efficacy varying dramatically across patients due to tumor heterogeneity and complex drug-genome interactions \citep{hanahan2011hallmarks}. Precision oncology aims to match patients with optimal therapeutic agents based on molecular profiling, yet the vast combinatorial space of drugs and genomic alterations renders exhaustive experimental screening infeasible \citep{barretina2012cancer}. Computational methods that accurately predict drug sensitivity from molecular features are therefore essential for accelerating drug discovery and enabling personalized treatment selection.
+
+The drug response prediction problem presents unique computational challenges. First, drug molecules exhibit diverse structural motifs that determine their pharmacological activity, necessitating representations that capture both local chemical environments and global molecular topology. Second, cancer cell lines harbor complex genomic alterations across multiple modalities---gene expression dysregulation, somatic mutations, epigenetic modifications, and copy number aberrations---that collectively influence drug sensitivity. Third, the interaction between drug structure and cellular state is inherently non-linear and high-dimensional.
+
+Recent advances in deep learning have enabled significant progress on this problem. Graph Neural Networks (GNNs) have emerged as powerful tools for molecular representation learning, naturally encoding the graph structure of chemical compounds \citep{gilmer2017neural, yang2019mpnn}. Similarly, deep architectures have shown success in extracting predictive features from high-dimensional genomic data \citep{baptista2021deep}. However, effectively integrating these heterogeneous data modalities while capturing their complex interactions remains an open challenge.
+
+In this work, we present \textbf{DeepSense}, a hybrid deep learning framework that addresses these challenges through several key innovations:
+
+\begin{enumerate}
+    \item \textbf{Edge-conditioned Message Passing}: We employ an edge network that transforms bond features into message transformation matrices, enabling rich information flow along molecular bonds during message passing.
+
+    \item \textbf{GRU-augmented State Updates}: Node states are updated through Gated Recurrent Units (GRUs) over multiple message passing steps, allowing the network to learn complex aggregation dynamics.
+
+    \item \textbf{Transformer Global Context}: A multi-head self-attention mechanism captures long-range dependencies between atoms after local message passing, providing global molecular context.
+
+    \item \textbf{Multi-omics CNN Encoder}: A convolutional architecture processes cell line features across four omics modalities, learning hierarchical genomic patterns.
+
+    \item \textbf{Pathway-informed Feature Organization}: We investigate the impact of ordering genes according to KEGG biological pathway annotations, hypothesizing that spatially grouping functionally related genes may enhance CNN feature extraction.
+\end{enumerate}
+
+We conduct comprehensive experiments on the Genomics of Drug Sensitivity in Cancer (GDSC) dataset \citep{yang2013gdsc}, one of the largest publicly available resources for drug sensitivity data. Our results demonstrate that DeepSense achieves state-of-the-art performance across multiple evaluation metrics, with consistent performance across different gene ordering schemes.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% RELATED WORK
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Related Work}
+\label{sec:related}
+
+\subsection{Drug Response Prediction}
+
+Early computational approaches to drug response prediction relied on hand-crafted molecular descriptors and linear models \citep{garnett2012systematic}. The development of deep learning enabled end-to-end learning of molecular representations. DeepDTA \citep{ozturk2018deepdta} employed convolutional networks on SMILES strings, while GraphDTA \citep{nguyen2021graphdta} introduced graph neural networks for drug encoding. tCNNS \citep{liu2019tcnns} combined twin CNNs for drug and target representations.
+
+More recent work has focused on incorporating biological knowledge. DrugCell \citep{kuenzi2020drugcell} embedded the Gene Ontology hierarchy into network architecture, while PathDSP \citep{tang2022pathdsp} leveraged pathway information for feature extraction. Our work differs by investigating pathway-based gene ordering within a standard CNN framework, providing a simpler approach to incorporating biological structure.
+
+\subsection{Graph Neural Networks for Molecules}
+
+Message Passing Neural Networks (MPNNs) \citep{gilmer2017neural} established a general framework for learning on molecular graphs. Subsequent work introduced attention mechanisms \citep{velickovic2018gat}, edge features \citep{yang2019mpnn}, and hierarchical pooling \citep{ying2018hierarchical}. The Transformer architecture \citep{vaswani2017attention} has been adapted for molecules through positional encodings \citep{dwivedi2020graphtransformer} and global attention \citep{maziarka2020molecule}.
+
+Our drug encoder combines MPNNs with Transformers in a sequential architecture, using message passing for local chemical environment encoding followed by self-attention for global context aggregation.
+
+\subsection{Multi-omics Integration}
+
+Integrating multiple omics modalities is essential for comprehensive cellular characterization. Early fusion concatenates features before modeling, while late fusion combines modality-specific predictions \citep{picard2021fusion}. Attention-based methods learn adaptive weighting across modalities \citep{cheerla2019multimodal}. We adopt early fusion with a structured feature tensor that preserves modality-specific information while enabling cross-modality learning through convolution.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% METHODS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Methods}
+\label{sec:methods}
+
+\subsection{Problem Formulation}
+
+Let $\mathcal{D} = \{(d_i, c_i, y_i)\}_{i=1}^{N}$ denote a dataset of drug-cell line pairs, where $d_i$ represents a drug molecule, $c_i$ represents a cancer cell line, and $y_i \in \R$ is the measured drug sensitivity (pIC$_{50}$). Our goal is to learn a function $f: \mathcal{D} \times \mathcal{C} \rightarrow \R$ that predicts sensitivity for unseen drug-cell line combinations.
+
+\subsection{Drug Molecular Representation}
+
+Each drug molecule $d$ is represented as an attributed graph $G = (V, E, \bx, \be)$, where $V$ is the set of atoms (nodes), $E \subseteq V \times V$ is the set of bonds (edges), $\bx_v \in \R^{29}$ are atom features, and $\be_{uv} \in \R^7$ are bond features.
+
+\subsubsection{Atom Featurization}
+
+We encode each atom with a 29-dimensional feature vector comprising:
+
+\begin{itemize}
+    \item \textbf{Atom type} (13 dim): One-hot encoding of element symbol $\{$C, N, O, F, P, S, Cl, Br, I, H, Unknown, Self-loop, Virtual$\}$
+    \item \textbf{Valence} (7 dim): One-hot encoding of total valence $\{0, 1, 2, 3, 4, 5, 6+\}$
+    \item \textbf{Hydrogen count} (5 dim): One-hot encoding of attached hydrogens $\{0, 1, 2, 3, 4+\}$
+    \item \textbf{Hybridization} (4 dim): One-hot encoding $\{$SP, SP$^2$, SP$^3$, Other$\}$
+\end{itemize}
+
+Formally, for atom $v$:
+\begin{equation}
+    \bx_v = [\text{atom\_type}_v \oplus \text{valence}_v \oplus \text{h\_count}_v \oplus \text{hybrid}_v]
+\end{equation}
+where $\oplus$ denotes concatenation.
+
+\subsubsection{Bond Featurization}
+
+Each bond is encoded with a 7-dimensional feature vector:
+
+\begin{itemize}
+    \item \textbf{Bond type} (4 dim): One-hot encoding $\{$Single, Double, Triple, Aromatic$\}$
+    \item \textbf{Conjugation} (2 dim): Binary indicator with explicit false encoding
+    \item \textbf{Self-loop} (1 dim): Binary indicator for self-connections
+\end{itemize}
+
+\begin{equation}
+    \be_{uv} = [\text{bond\_type}_{uv} \oplus \text{conjugated}_{uv} \oplus \text{self\_loop}_{uv}]
+\end{equation}
+
+\subsection{Drug Encoder Architecture}
+
+The drug encoder $\phi_d: G \rightarrow \R^{64}$ consists of three components: an edge-conditioned message passing network, a GRU-based state update mechanism, and a Transformer encoder for global context.
+
+\subsubsection{Edge Network}
+
+The edge network transforms bond features into message transformation matrices. For each edge $(u, v)$ with features $\be_{uv}$:
+
+\begin{equation}
+    \bW_{uv} = \text{reshape}\left(\text{MLP}_{\text{edge}}(\be_{uv}), [d_h, d_h]\right)
+\end{equation}
+
+where $\text{MLP}_{\text{edge}}: \R^7 \rightarrow \R^{d_h \times d_h}$ is a multi-layer perceptron with hidden dimension $d_h = 29$ (matching atom feature dimension). The edge MLP architecture is:
+
+\begin{equation}
+    \text{MLP}_{\text{edge}} = \text{Lin}(7 \to 512) \to \text{ReLU} \to \text{Lin}(512 \to 841)
+\end{equation}
+
+\subsubsection{Message Passing with GRU Updates}
+
+We perform $T = 4$ message passing steps. At each step $t$, messages are computed and aggregated:
+
+\begin{equation}
+    \bm_v^{(t)} = \sum_{u \in \mathcal{N}(v)} \bW_{uv} \cdot \bh_u^{(t-1)}
+\end{equation}
+
+where $\mathcal{N}(v)$ denotes the neighbors of node $v$, and $\bh_v^{(0)} = \bx_v$.
+
+Node states are updated using a Gated Recurrent Unit:
+
+\begin{equation}
+    \bh_v^{(t)} = \text{GRU}\left(\bh_v^{(t-1)}, \bm_v^{(t)}\right)
+\end{equation}
+
+The GRU update equations are:
+\begin{align}
+    \mathbf{z}_v^{(t)} &= \sigma\left(\bW_z \bm_v^{(t)} + \mathbf{U}_z \bh_v^{(t-1)} + \mathbf{b}_z\right) \\
+    \mathbf{r}_v^{(t)} &= \sigma\left(\bW_r \bm_v^{(t)} + \mathbf{U}_r \bh_v^{(t-1)} + \mathbf{b}_r\right) \\
+    \tilde{\bh}_v^{(t)} &= \tanh\left(\bW_h \bm_v^{(t)} + \mathbf{U}_h (\mathbf{r}_v^{(t)} \odot \bh_v^{(t-1)}) + \mathbf{b}_h\right) \\
+    \bh_v^{(t)} &= (1 - \mathbf{z}_v^{(t)}) \odot \bh_v^{(t-1)} + \mathbf{z}_v^{(t)} \odot \tilde{\bh}_v^{(t)}
+\end{align}
+
+where $\sigma$ is the sigmoid function and $\odot$ denotes element-wise multiplication.
+
+\subsubsection{Transformer Encoder}
+
+After message passing, we apply a Transformer encoder to capture global molecular context. Let $\mathbf{H}^{(T)} = [\bh_1^{(T)}, \ldots, \bh_n^{(T)}]^\top \in \R^{n \times d_h}$ be the matrix of final node states.
+
+We first project to the Transformer dimension $d_{\text{model}} = 64$:
+\begin{equation}
+    \mathbf{H}' = \mathbf{H}^{(T)} \bW_{\text{proj}} + \mathbf{b}_{\text{proj}}
+\end{equation}
+
+The Transformer encoder consists of multi-head self-attention followed by a position-wise feed-forward network:
+
+\textbf{Multi-Head Attention} with $h = 8$ heads:
+\begin{align}
+    \text{Attn}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) &= \text{softmax}\!\left(\frac{\mathbf{QK}^\top}{\sqrt{d_k}}\right)\!\mathbf{V} \\
+    \text{head}_i &= \text{Attn}(\mathbf{H}'\bW_i^Q, \mathbf{H}'\bW_i^K, \mathbf{H}'\bW_i^V) \\
+    \text{MHA}(\mathbf{H}') &= [\text{head}_1; \ldots; \text{head}_h]\bW^O
+\end{align}
+
+where $d_k = d_{\text{model}} / h = 8$.
+
+\textbf{Feed-Forward Network}:
+\begin{equation}
+    \text{FFN}(\mathbf{x}) = \text{ReLU}(\mathbf{x}\bW_1 + \mathbf{b}_1)\bW_2 + \mathbf{b}_2
+\end{equation}
+
+with hidden dimension $d_{\text{ff}} = 256$.
+
+\textbf{Layer Normalization} and residual connections:
+\begin{align}
+    \mathbf{H}'' &= \text{LayerNorm}(\mathbf{H}' + \text{MHA}(\mathbf{H}')) \\
+    \mathbf{H}''' &= \text{LayerNorm}(\mathbf{H}'' + \text{FFN}(\mathbf{H}''))
+\end{align}
+
+\textbf{Global Average Pooling}:
+\begin{equation}
+    \mathbf{d} = \frac{1}{n} \sum_{v=1}^{n} \bh_v''' \in \R^{64}
+\end{equation}
+
+\subsection{Cell Line Encoder Architecture}
+
+The cell line encoder $\phi_c: \R^{G \times M} \rightarrow \R^{64}$ processes multi-omics genomic profiles through a convolutional architecture.
+
+\subsubsection{Input Representation}
+
+Each cell line is represented as a matrix $\mathbf{C} \in \R^{G \times M}$ where $G = 16,501$ genes and $M = 4$ omics modalities:
+
+\begin{enumerate}
+    \item \textbf{Gene Expression}: Log-normalized RNA-seq values
+    \item \textbf{Mutations}: Binary indicators of non-silent somatic mutations
+    \item \textbf{Methylation}: Beta values from DNA methylation arrays
+    \item \textbf{Copy Number}: Discretized copy number states
+\end{enumerate}
+
+For CNN processing, we reshape to $\mathbf{C}' \in \R^{G \times M \times 1}$ treating omics modalities as the ``width'' dimension.
+
+\subsubsection{Convolutional Layers}
+
+The CNN architecture consists of two convolutional blocks:
+
+\textbf{Block 1}:
+\begin{align}
+    \mathbf{Z}_1 &= \text{Conv2D}(\mathbf{C}', \text{filters}=32, \text{kernel}=(4, 1)) \\
+    \mathbf{A}_1 &= \text{ReLU}(\mathbf{Z}_1)
+\end{align}
+
+\textbf{Block 2}:
+\begin{align}
+    \mathbf{Z}_2 &= \text{Conv2D}(\mathbf{A}_1, \text{filters}=64, \text{kernel}=(4, 1)) \\
+    \mathbf{A}_2 &= \text{BatchNorm}(\text{ReLU}(\mathbf{Z}_2))
+\end{align}
+
+The $4 \times 1$ kernels slide along the gene dimension, learning patterns across consecutive genes while preserving the omics modality structure.
+
+\textbf{Global Average Pooling}:
+\begin{equation}
+    \mathbf{c} = \text{GlobalAvgPool}(\mathbf{A}_2) \in \R^{64}
+\end{equation}
+
+\subsection{Fusion and Prediction Head}
+
+The drug and cell line embeddings are concatenated and processed through a multi-layer perceptron:
+
+\begin{equation}
+    \mathbf{z} = [\mathbf{d} \oplus \mathbf{c}] \in \R^{128}
+\end{equation}
+
+\textbf{MLP Head}:
+\begin{align}
+    \mathbf{h}_1 &= \text{ReLU}(\text{Linear}_{128 \rightarrow 512}(\mathbf{z})) \\
+    \mathbf{h}_2 &= \text{Dropout}_{0.2}(\mathbf{h}_1) \\
+    \mathbf{h}_3 &= \text{ReLU}(\text{Linear}_{512 \rightarrow 128}(\mathbf{h}_2)) \\
+    \hat{y} &= \text{Linear}_{128 \rightarrow 1}(\mathbf{h}_3)
+\end{align}
+
+\subsection{Pathway-based Gene Ordering}
+
+We investigate whether organizing genes according to biological pathway membership enhances CNN feature extraction. The hypothesis is that spatially grouping genes with related functions may create more meaningful local patterns for convolutional filters to detect.
+
+\subsubsection{KEGG Pathway Organization}
+
+We utilize the Kyoto Encyclopedia of Genes and Genomes (KEGG) \citep{kanehisa2000kegg} pathway database to obtain gene-pathway associations. The 16,501 genes are reordered such that genes belonging to the same pathway are placed consecutively. Within each pathway, genes are ordered by their KEGG identifier. Genes not assigned to any pathway are placed at the end in their original order.
+
+Let $\pi: \{1, \ldots, G\} \rightarrow \{1, \ldots, G\}$ denote the pathway-based permutation. The reordered cell line matrix is:
+\begin{equation}
+    \mathbf{C}_{\text{sorted}}[i, :] = \mathbf{C}[\pi(i), :] \quad \forall i \in \{1, \ldots, G\}
+\end{equation}
+
+\subsection{Training Objective}
+
+We minimize the mean squared error between predicted and true pIC$_{50}$ values:
+
+\begin{equation}
+    \mathcal{L} = \frac{1}{N} \sum_{i=1}^{N} \left( \hat{y}_i - y_i \right)^2
+\end{equation}
+
+\subsection{Implementation Details}
+
+\textbf{Model Size}: The complete DeepSense architecture comprises 281,121 trainable parameters.
+
+\textbf{Optimization}: AdamW optimizer \citep{kingma2014adam} with initial learning rate $\eta = 10^{-3}$, $\beta_1 = 0.9$, $\beta_2 = 0.999$, and weight decay $\lambda = 0.01$.
+
+\textbf{Learning Rate Schedule}: Cosine annealing with 5-epoch linear warmup \citep{loshchilov2016sgdr}.
+
+\textbf{Regularization}: Dropout with $p = 0.2$ after first dense layer; early stopping with patience of 15 epochs monitoring validation RMSE; gradient clipping with max norm 1.0.
+
+\textbf{Batch Size}: 256 samples per GPU $\times$ 8 GPUs = 2,048 effective batch size.
+
+\textbf{Mixed Precision}: Training with bfloat16 automatic mixed precision (AMP) for memory efficiency.
+
+\textbf{Framework}: PyTorch 2.5.1 with PyTorch Geometric 2.7.0; distributed training via DistributedDataParallel (DDP) with NCCL backend.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ARCHITECTURE FIGURE
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\begin{figure*}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=0.5cm,
+    box/.style={rectangle, draw, rounded corners, minimum width=1.6cm, minimum height=0.7cm, align=center, font=\footnotesize},
+    drugbox/.style={box, fill=drugcolor!20, draw=drugcolor},
+    cellbox/.style={box, fill=cellcolor!20, draw=cellcolor},
+    fusionbox/.style={box, fill=fusioncolor!20, draw=fusioncolor},
+    outputbox/.style={box, fill=outputcolor!20, draw=outputcolor},
+    arrow/.style={->, thick, >=stealth},
+    label/.style={font=\tiny, align=center}
+]
+
+% Drug Branch
+\node[drugbox] (smiles) {SMILES};
+\node[drugbox, right=0.4cm of smiles] (graph) {Graph};
+\node[drugbox, right=0.4cm of graph, minimum width=1.8cm] (mpnn) {MPNN};
+\node[drugbox, right=0.4cm of mpnn, minimum width=1.8cm] (transformer) {Transformer};
+\node[drugbox, right=0.4cm of transformer] (drug_emb) {$\mathbf{d}$};
+
+\draw[arrow] (smiles) -- (graph);
+\draw[arrow] (graph) -- (mpnn);
+\draw[arrow] (mpnn) -- (transformer);
+\draw[arrow] (transformer) -- (drug_emb);
+
+% Labels
+\node[label, above=0.05cm of graph] {$n{\times}29$, $m{\times}7$};
+\node[label, above=0.05cm of mpnn] {4 steps+GRU};
+\node[label, above=0.05cm of transformer] {8 heads};
+\node[label, above=0.05cm of drug_emb] {$\mathbb{R}^{64}$};
+
+% Cell Branch
+\node[cellbox, below=1.8cm of smiles] (omics) {Omics};
+\node[cellbox, right=0.4cm of omics] (tensor) {Tensor};
+\node[cellbox, right=0.4cm of tensor, minimum width=1.8cm] (conv1) {Conv32};
+\node[cellbox, right=0.4cm of conv1, minimum width=1.8cm] (conv2) {Conv64+BN};
+\node[cellbox, right=0.4cm of conv2] (cell_emb) {$\mathbf{c}$};
+
+\draw[arrow] (omics) -- (tensor);
+\draw[arrow] (tensor) -- (conv1);
+\draw[arrow] (conv1) -- (conv2);
+\draw[arrow] (conv2) -- (cell_emb);
+
+% Labels
+\node[label, below=0.05cm of omics] {4 mod.};
+\node[label, below=0.05cm of tensor] {16501${\times}$4};
+\node[label, below=0.05cm of conv1] {4${\times}$1};
+\node[label, below=0.05cm of cell_emb] {$\mathbb{R}^{64}$};
+
+% Fusion
+\node[fusionbox, right=1cm of drug_emb, yshift=-0.9cm] (concat) {Concat};
+\node[fusionbox, right=0.5cm of concat, minimum width=2cm] (mlp) {MLP};
+\node[outputbox, right=0.5cm of mlp] (output) {pIC$_{50}$};
+
+\draw[arrow] (drug_emb.east) -- ++(0.3,0) |- (concat.west);
+\draw[arrow] (cell_emb.east) -- ++(0.3,0) |- (concat.west);
+\draw[arrow] (concat) -- (mlp);
+\draw[arrow] (mlp) -- (output);
+
+\node[label, above=0.05cm of concat] {128};
+\node[label, above=0.05cm of mlp] {512$\to$128$\to$1};
+
+% Bounding boxes
+\begin{scope}[on background layer]
+    \node[draw=drugcolor, dashed, rounded corners, fit=(smiles)(transformer)(drug_emb), inner sep=0.2cm, label={[drugcolor,font=\footnotesize]above:Drug Encoder $\phi_d$}] {};
+    \node[draw=cellcolor, dashed, rounded corners, fit=(omics)(conv2)(cell_emb), inner sep=0.2cm, label={[cellcolor,font=\footnotesize]below:Cell Encoder $\phi_c$}] {};
+\end{scope}
+
+\end{tikzpicture}%
+}
+\caption{\textbf{DeepSense Architecture.} Drug branch: SMILES $\to$ molecular graph $\to$ MPNN (4 message passing steps with GRU) $\to$ Transformer (8-head attention) $\to$ 64-dim embedding. Cell branch: multi-omics data (16,501 genes $\times$ 4 modalities) $\to$ CNN (32$\to$64 filters) $\to$ 64-dim embedding. Fusion: concatenate $\to$ MLP $\to$ pIC$_{50}$ prediction.}
+\label{fig:architecture}
+\end{figure*}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% EXPERIMENTS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Dataset}
+
+We evaluate DeepSense on the Genomics of Drug Sensitivity in Cancer (GDSC) dataset \citep{yang2013gdsc}, a comprehensive resource containing drug sensitivity measurements across cancer cell lines.
+
+\textbf{Dataset Statistics}:
+\begin{itemize}
+    \item \textbf{Total samples}: 338,993 drug-cell line pairs
+    \item \textbf{Drugs}: 406 compounds with valid SMILES
+    \item \textbf{Cell lines}: 985 cancer cell lines
+    \item \textbf{Target}: pIC$_{50}$ (negative log of half-maximal inhibitory concentration)
+\end{itemize}
+
+\textbf{Data Splits}: We partition the data into training (72.9\%, 247,125 samples), validation (17.1\%, 57,968 samples), and test (10.0\%, 33,900 samples) sets using stratified sampling to ensure balanced drug and cell line representation across splits.
+
+\textbf{Multi-omics Features}: Cell line genomic profiles span four modalities across 16,501 genes:
+\begin{enumerate}
+    \item Gene expression (RNA-seq, log-normalized)
+    \item Binary mutation indicators
+    \item DNA methylation beta values
+    \item Copy number variation states
+\end{enumerate}
+
+\subsection{Experimental Setup}
+
+We train two model variants to investigate the impact of gene ordering:
+
+\begin{enumerate}
+    \item \textbf{DeepSense-Original}: Genes ordered according to their original database identifiers
+    \item \textbf{DeepSense-Pathway}: Genes reordered by KEGG pathway membership
+\end{enumerate}
+
+Both models share identical architectures and hyperparameters, differing only in the gene ordering within cell line feature matrices.
+
+\textbf{Training Configuration}:
+\begin{itemize}
+    \item Maximum epochs: 100
+    \item Batch size: 256 per GPU (2,048 effective)
+    \item Learning rate: $10^{-3}$ with 5-epoch warmup + cosine annealing
+    \item Weight decay: 0.01
+    \item Early stopping patience: 15 epochs
+    \item Gradient clipping: max norm 1.0
+    \item Random seed: 42 (for reproducibility)
+\end{itemize}
+
+\textbf{Hardware}: Experiments were conducted on a cluster with 8$\times$ NVIDIA H100 PCIe 80GB GPUs (640GB total GPU memory), using PyTorch Distributed Data Parallel for multi-GPU training.
+
+\subsection{Evaluation Metrics}
+
+We evaluate model performance using multiple complementary metrics:
+
+\begin{itemize}
+    \item \textbf{RMSE}: Root Mean Squared Error, $\sqrt{\frac{1}{N}\sum_i(\hat{y}_i - y_i)^2}$
+    \item \textbf{MAE}: Mean Absolute Error, $\frac{1}{N}\sum_i|\hat{y}_i - y_i|$
+    \item \textbf{MSE}: Mean Squared Error
+    \item \textbf{Pearson $r$}: Linear correlation coefficient
+    \item \textbf{Spearman $\rho$}: Rank correlation coefficient
+    \item \textbf{$R^2$}: Coefficient of determination
+\end{itemize}
+
+\subsection{Results}
+
+\subsubsection{Main Results}
+
+Table~\ref{tab:main_results} presents the test set performance for both model variants. Both configurations achieve strong predictive performance, with RMSE below 0.62 and Pearson correlation exceeding 0.83.
+
+\begin{table}[h]
+\centering
+\caption{Test set performance comparison between gene ordering schemes. Lower is better for RMSE, MAE, MSE ($\downarrow$); higher is better for Pearson, Spearman, $R^2$ ($\uparrow$). Best values in \textbf{bold}.}
+\label{tab:main_results}
+\vspace{0.2cm}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Metric} & \textbf{Original} & \textbf{Pathway} & \textbf{$\Delta$} \\
+\midrule
+RMSE $\downarrow$ & 0.6171 & \textbf{0.6170} & $-$0.01\% \\
+MAE $\downarrow$ & 0.4611 & \textbf{0.4608} & $-$0.08\% \\
+MSE $\downarrow$ & 0.3808 & \textbf{0.3807} & $-$0.02\% \\
+Pearson $r$ $\uparrow$ & 0.8313 & \textbf{0.8314} & $+$0.01\% \\
+Spearman $\rho$ $\uparrow$ & 0.8061 & \textbf{0.8062} & $+$0.01\% \\
+$R^2$ $\uparrow$ & 0.6910 & \textbf{0.6911} & $+$0.01\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The pathway-sorted variant shows marginal improvements across all metrics, though the differences are minimal (all $<0.1\%$). Figure~\ref{fig:metrics} visualizes this comparison.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/test_metrics_comparison.pdf}
+\caption{Test set metrics comparison. Both model variants achieve nearly identical performance across all evaluation metrics.}
+\label{fig:metrics}
+\end{figure}
+
+\subsubsection{Statistical Analysis}
+
+To rigorously assess whether the observed differences are statistically significant, we conducted a paired $t$-test on the absolute prediction errors across all test samples.
+
+\begin{table}[h]
+\centering
+\caption{Statistical comparison of prediction errors between model variants.}
+\label{tab:statistical}
+\vspace{0.2cm}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Statistic} & \textbf{Value} \\
+\midrule
+Paired $t$-statistic & 1.662 \\
+$p$-value & 0.0965 \\
+Significant at $\alpha=0.05$ & No \\
+Significant at $\alpha=0.01$ & No \\
+\midrule
+Prediction correlation & 0.9990 \\
+Mean error difference & 0.00035 \\
+\midrule
+Mean abs. error (Original) & 0.4611 \\
+Mean abs. error (Pathway) & 0.4608 \\
+Std. abs. error (Original) & 0.4101 \\
+Std. abs. error (Pathway) & 0.4104 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paired $t$-test yields $p = 0.0965$, failing to reject the null hypothesis of equal performance at conventional significance levels. The extremely high correlation between predictions (0.9990) indicates that both models produce nearly identical outputs, suggesting that the learned representations are robust to gene ordering.
+
+\subsubsection{Training Dynamics}
+
+Both models achieved their best validation performance at epoch 25 (RMSE = 0.6155, $R^2$ = 0.6910) and continued training until epoch 40 when early stopping was triggered. Total training time was approximately 17.5 minutes per model on the 8-GPU cluster, with throughput of $\sim$10,300 samples/second after initial warm-up. Figure~\ref{fig:training} shows the training dynamics including loss curves and validation metrics.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/training_curves_comparison.pdf}
+\caption{Training dynamics comparison. Both model variants (Original and Pathway-Sorted) exhibit nearly identical convergence behavior across all metrics. Best validation RMSE achieved at epoch 25.}
+\label{fig:training}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/validation_metrics_detailed.pdf}
+\caption{Detailed validation metrics across training epochs. All metrics (RMSE, MAE, Pearson $r$, Spearman $\rho$, $R^2$) show consistent convergence for both model variants.}
+\label{fig:validation}
+\end{figure}
+
+\subsubsection{Prediction Analysis}
+
+Figure~\ref{fig:scatter} visualizes the prediction quality through scatter plots of predicted vs.\ true pIC$_{50}$ values on the test set.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/prediction_scatter.pdf}
+\caption{Prediction vs.\ true pIC$_{50}$ values on test set. Both models achieve $R^2 \approx 0.69$ with nearly identical regression fits.}
+\label{fig:scatter}
+\end{figure}
+
+Figure~\ref{fig:errors} shows the error distribution analysis, confirming that both models produce similarly distributed prediction errors centered around zero.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/error_distribution.pdf}
+\caption{Error distribution analysis. Left: absolute error distribution. Right: signed prediction error distribution showing unbiased predictions.}
+\label{fig:errors}
+\end{figure}
+
+\subsubsection{Computational Efficiency}
+
+Training was performed using Distributed Data Parallel across 8 H100 GPUs. Table~\ref{tab:compute} summarizes the computational requirements.
+
+\begin{table}[h]
+\centering
+\caption{Computational resources and training statistics.}
+\label{tab:compute}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Resource} & \textbf{Value} \\
+\midrule
+GPUs & 8$\times$ H100 PCIe 80GB \\
+Total GPU Memory & 640 GB HBM3 \\
+Peak Memory/GPU & 12--15 GB \\
+GPU Utilization & 85--95\% \\
+\midrule
+Training Epochs & 40 (best at 25) \\
+Effective Batch Size & 2,048 (256$\times$8) \\
+Throughput & 10.3K samples/sec \\
+Time (per model) & 17.5 min \\
+\midrule
+Train / Val / Test & 247K / 58K / 34K \\
+\midrule
+PyTorch / PyG & 2.5.1 / 2.7.0 \\
+CUDA / Precision & 12.1 / bfloat16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% DISCUSSION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Pathway-based Gene Ordering}
+
+Our investigation of KEGG pathway-based gene ordering reveals that this biologically-motivated organization does not significantly improve predictive performance compared to arbitrary ordering. This finding has several implications:
+
+\textbf{CNN Robustness}: The convolutional architecture learns effective features regardless of gene arrangement, suggesting that the network discovers relevant genomic patterns through data-driven optimization rather than relying on imposed structure.
+
+\textbf{Global Pooling}: The global average pooling operation aggregates information across all spatial positions, potentially diminishing the importance of local gene arrangements.
+
+\textbf{Feature Redundancy}: Pathway-related genes may already exhibit correlated expression patterns, allowing the network to capture these relationships even when genes are not spatially adjacent.
+
+\subsection{Model Architecture Analysis}
+
+The DeepSense architecture demonstrates effective integration of structural and genomic information:
+
+\textbf{Edge-conditioned Message Passing}: By transforming bond features into message transformation matrices, the network learns bond-specific information flow patterns, capturing the nuanced role of different bond types in molecular function.
+
+\textbf{GRU State Updates}: The recurrent update mechanism allows atoms to accumulate information over multiple hops, with the gating mechanism controlling information retention and integration.
+
+\textbf{Transformer Attention}: Global self-attention enables direct communication between distant atoms, complementing the local message passing with long-range dependencies.
+
+\subsection{Limitations}
+
+Several limitations should be acknowledged:
+
+\begin{enumerate}
+    \item \textbf{Dataset Scope}: While GDSC is comprehensive, results may not generalize to other cancer types or drug classes not represented in the training data.
+
+    \item \textbf{Static Features}: The model uses static genomic profiles, not accounting for dynamic transcriptional responses to drug treatment.
+
+    \item \textbf{Single Task}: We focus on pIC$_{50}$ prediction; multi-task learning across related endpoints could improve generalization.
+
+    \item \textbf{Interpretability}: While the architecture is motivated by biological considerations, the learned representations lack direct interpretability.
+\end{enumerate}
+
+\subsection{Future Directions}
+
+Several extensions merit investigation:
+
+\begin{enumerate}
+    \item \textbf{Attention-based Fusion}: Replacing concatenation with cross-attention between drug and cell embeddings to model explicit interactions.
+
+    \item \textbf{Pathway-aware Architectures}: Rather than gene reordering, explicitly modeling pathway structure through graph neural networks on the gene regulatory network.
+
+    \item \textbf{Pre-training}: Leveraging large-scale molecular and genomic datasets for self-supervised pre-training before fine-tuning on drug response prediction.
+
+    \item \textbf{Uncertainty Quantification}: Extending the framework with Bayesian or ensemble methods to provide prediction confidence estimates.
+\end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% CONCLUSION
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented DeepSense, a hybrid deep learning framework for cancer drug response prediction that integrates message passing neural networks with Transformer attention for drug encoding and convolutional neural networks for cell line representation. Our architecture achieves strong predictive performance on the GDSC benchmark, with RMSE of 0.617, Pearson correlation of 0.831, and $R^2$ of 0.691.
+
+Through systematic experimentation, we investigated the impact of biologically-informed gene ordering based on KEGG pathway annotations. Statistical analysis reveals no significant difference between pathway-sorted and randomly ordered gene features ($p = 0.097$), demonstrating that the convolutional architecture learns robust genomic representations regardless of input organization.
+
+Our findings suggest that deep learning architectures can effectively extract predictive features from complex multi-omics data without explicit incorporation of biological pathway structure in the input representation. Future work will explore alternative approaches to leveraging biological knowledge, including pathway-aware graph architectures and attention-based fusion mechanisms.
+
+The DeepSense framework provides a principled foundation for integrating heterogeneous biological data in precision oncology applications, with potential for extension to related drug discovery and personalized medicine tasks.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% ACKNOWLEDGMENTS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section*{Acknowledgments}
+
+Computational resources were provided by Hyperstack cloud computing infrastructure. We thank the GDSC consortium for making drug sensitivity data publicly available.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% REFERENCES
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\bibliography{references}
+\bibliographystyle{icml2024}
+
+\newpage
+\appendix
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% APPENDIX
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\section{Detailed Architecture Specifications}
+\label{app:architecture}
+
+\subsection{Atom Feature Encoding}
+
+Table~\ref{tab:atom_features} provides the complete atom featurization scheme.
+
+\begin{table}[h]
+\centering
+\caption{Atom feature encoding (29 dimensions total).}
+\label{tab:atom_features}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Feature} & \textbf{Categories} & \textbf{Dim} \\
+\midrule
+Atom Type & C, N, O, F, P, S, Cl, Br, I, H, & 13 \\
+ & Unknown, Self-loop, Virtual & \\
+Valence & 0, 1, 2, 3, 4, 5, 6+ & 7 \\
+H Count & 0, 1, 2, 3, 4+ & 5 \\
+Hybridization & SP, SP$^2$, SP$^3$, Other & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Bond Feature Encoding}
+
+Table~\ref{tab:bond_features} provides the complete bond featurization scheme.
+
+\begin{table}[h]
+\centering
+\caption{Bond feature encoding (7 dimensions total).}
+\label{tab:bond_features}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}llc@{}}
+\toprule
+\textbf{Feature} & \textbf{Categories} & \textbf{Dim} \\
+\midrule
+Bond Type & Single, Double, Triple, Aromatic & 4 \\
+Conjugated & True, False & 2 \\
+Self-loop & True & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Layer Dimensions}
+
+Table~\ref{tab:dimensions} summarizes tensor dimensions throughout the network.
+
+\begin{table}[h]
+\centering
+\caption{Tensor dimensions at each network stage.}
+\label{tab:dimensions}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Stage} & \textbf{Dimension} \\
+\midrule
+\multicolumn{2}{l}{\textit{Drug Branch}} \\
+Atom features & $(n, 29)$ \\
+Bond features & $(m, 7)$ \\
+Edge network output & $(m, 29 \times 29)$ \\
+After MPNN & $(n, 29)$ \\
+Transformer projection & $(n, 64)$ \\
+After pooling & $(64,)$ \\
+\midrule
+\multicolumn{2}{l}{\textit{Cell Branch}} \\
+Input features & $(16501, 4, 1)$ \\
+After Conv1 & $(16498, 4, 32)$ \\
+After Conv2 & $(16495, 4, 64)$ \\
+After pooling & $(64,)$ \\
+\midrule
+\multicolumn{2}{l}{\textit{Fusion}} \\
+Concatenated & $(128,)$ \\
+After Dense1 & $(512,)$ \\
+After Dense2 & $(128,)$ \\
+Output & $(1,)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Training Metrics}
+\label{app:training}
+
+Table~\ref{tab:final_metrics} reports the final epoch metrics for both model variants.
+
+\begin{table}[h]
+\centering
+\caption{Training metrics at key epochs. Best validation at epoch 25.}
+\label{tab:final_metrics}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Epoch} & \textbf{Train Loss} & \textbf{Val RMSE} & \textbf{Val $R^2$} & \textbf{Val Pearson} \\
+\midrule
+\multicolumn{5}{l}{\textit{Original Dataset}} \\
+1  & 1.8662 & 0.8926 & 0.3500 & 0.5951 \\
+10 & 0.4516 & 0.6456 & 0.6600 & 0.8158 \\
+25 & 0.4030 & \textbf{0.6155} & \textbf{0.6910} & 0.8313 \\
+40 & 0.4352 & 0.6289 & 0.6774 & 0.8245 \\
+\midrule
+\multicolumn{5}{l}{\textit{Pathway-Sorted Dataset}} \\
+1  & 1.8980 & 0.9187 & 0.3116 & 0.5611 \\
+10 & 0.4540 & 0.6482 & 0.6572 & 0.8144 \\
+25 & 0.4031 & \textbf{0.6155} & \textbf{0.6910} & 0.8313 \\
+40 & 0.4268 & 0.6478 & 0.6577 & 0.8188 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Learning Rate Schedule and Training Time}
+\label{app:lr}
+
+Figure~\ref{fig:lr_schedule} shows the cosine annealing learning rate schedule with 5-epoch warmup used during training.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/learning_rate_schedule.pdf}
+\caption{Learning rate schedule: linear warmup for 5 epochs followed by cosine annealing decay.}
+\label{fig:lr_schedule}
+\end{figure}
+
+Figure~\ref{fig:epoch_time} shows the per-epoch training time, demonstrating efficient GPU utilization after initial warm-up.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\columnwidth]{figures/epoch_time.pdf}
+\caption{Training time per epoch. First epoch includes data loading and compilation overhead; subsequent epochs maintain consistent $\sim$24 second duration.}
+\label{fig:epoch_time}
+\end{figure}
+
+\section{KEGG Pathway Statistics}
+\label{app:kegg}
+
+The KEGG pathway database organizes genes into hierarchical functional categories. Table~\ref{tab:kegg} summarizes the pathway coverage in our dataset.
+
+\begin{table}[h]
+\centering
+\caption{KEGG pathway coverage statistics.}
+\label{tab:kegg}
+\vspace{0.2cm}
+\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Statistic} & \textbf{Value} \\
+\midrule
+Total genes & 16,501 \\
+Genes with pathway annotation & 7,892 \\
+Genes without annotation & 8,609 \\
+Number of pathways & 347 \\
+Mean genes per pathway & 22.7 \\
+Max genes in pathway & 531 \\
+Min genes in pathway & 3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

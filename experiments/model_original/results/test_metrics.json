@@ -1,0 +1,11 @@
+{
+  "experiment_name": "model_original",
+  "data_path": "/ephemeral/deepsense/data/dataset.pkl",
+  "rmse": 0.617114245891571,
+  "mae": 0.46110689640045166,
+  "mse": 0.3808300197124481,
+  "pearson": 0.8313209414482117,
+  "spearman": 0.8060525882885048,
+  "r2": 0.6910146474838257,
+  "test_samples": 33900
+}

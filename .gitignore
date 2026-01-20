@@ -1,0 +1,233 @@
+# ============================================================================
+# DeepSense - Comprehensive .gitignore
+# ============================================================================
+
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyInstaller
+*.manifest
+*.spec
+
+# Cython debug symbols
+cython_debug/
+
+# ============================================================================
+# Virtual Environments
+# ============================================================================
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+.conda/
+conda-env/
+
+# ============================================================================
+# IDE / Editor
+# ============================================================================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+*.sublime-workspace
+*.sublime-project
+.spyderproject
+.spyproject
+.ropeproject
+
+# ============================================================================
+# Jupyter Notebook
+# ============================================================================
+.ipynb_checkpoints/
+*.ipynb_checkpoints
+profile_default/
+ipython_config.py
+
+# ============================================================================
+# Testing
+# ============================================================================
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+.hypothesis/
+.pytest_cache/
+cover/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+
+# ============================================================================
+# Machine Learning / Deep Learning
+# ============================================================================
+
+# Model checkpoints (keep best.pt examples, ignore large files)
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+!experiments/*/checkpoints/best.pt
+
+# Large data files
+*.npz
+*.npy
+*.parquet
+*.feather
+
+# Dataset files (users should download separately)
+dataset/
+data/GDSC/
+*.csv
+!docs/*.csv
+
+# TensorBoard logs
+tensorboard/
+**/tensorboard/
+events.out.tfevents.*
+
+# Weights & Biases
+wandb/
+.wandb/
+
+# MLflow
+mlruns/
+mlartifacts/
+
+# ============================================================================
+# LaTeX (Paper)
+# ============================================================================
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.synctex.gz
+paper/*.toc
+paper/*.lof
+paper/*.lot
+paper/*.nav
+paper/*.snm
+paper/*.vrb
+paper/*.run.xml
+paper/*-blx.bib
+paper/*.bcf
+
+# Keep the compiled PDF
+!paper/*.pdf
+
+# ============================================================================
+# Logs and Temporary Files
+# ============================================================================
+logs/
+*.log
+tmp/
+temp/
+.tmp/
+*.tmp
+
+# Training logs (large files)
+train_model*.log
+
+# ============================================================================
+# OS Generated
+# ============================================================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+desktop.ini
+
+# ============================================================================
+# Documentation Build
+# ============================================================================
+docs/_build/
+site/
+.mkdocs/
+
+# ============================================================================
+# Secrets and Credentials
+# ============================================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets.yaml
+secrets.json
+credentials.json
+
+# ============================================================================
+# SLURM Job Files
+# ============================================================================
+slurm-*.out
+*.sbatch.out
+
+# ============================================================================
+# Misc
+# ============================================================================
+.cache/
+*.bak
+*.orig
+.history/
+
+# ============================================================================
+# Project-Specific Exclusions
+# ============================================================================
+
+# Experiment results (large, reproducible)
+experiments/*/checkpoints/*.pt
+experiments/*/tensorboard/
+experiments/*/results/*.npz
+
+# Keep structure but not large files
+!experiments/*/results/config.json
+!experiments/*/results/test_metrics.json
+!experiments/*/results/training_metrics.csv
+
+# Old deployment copies (if any)
+deployment_h200/
+DeepSense_my_VERSION/
+
+# Helper directories with caches
+helper/.DS_Store
+helper/*/.DS_Store
