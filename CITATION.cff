@@ -6,7 +6,6 @@ authors:
   - family-names: "Khalilli"
     given-names: "Ali"
     email: "research@khalilli.ai"
-    orcid: "https://orcid.org/0000-0000-0000-0000"
 repository-code: "https://github.com/alikhalilli/deepsense"
 url: "https://github.com/alikhalilli/deepsense"
 abstract: >-
@@ -26,11 +25,3 @@ keywords:
 license: MIT
 version: "1.0.0"
 date-released: "2025-01-20"
-preferred-citation:
-  type: conference-paper
-  authors:
-    - family-names: "Khalilli"
-      given-names: "Ali"
-  title: "DeepSense: A Hybrid Graph Neural Network Framework for Cancer Drug Response Prediction"
-  collection-title: "International Conference on Machine Learning (ICML)"
-  year: 2025

@@ -1,4 +1,6 @@
-# DeepSense: ICML 2025 Paper
+# DeepSense paper (draft)
+
+Unpublished draft, formatted with the ICML style file.
 
 **Author:** Ali Khalilli
 **Email:** research@khalilli.ai
@@ -7,7 +9,7 @@
 
 ```
 paper/
-├── icml2025_deepsense.tex    # Main paper (ICML format)
+├── icml2025_deepsense.tex    # Main paper
 ├── supplementary.tex          # Supplementary materials
 ├── references.bib             # BibTeX references
 ├── icml2024.sty              # ICML style file
